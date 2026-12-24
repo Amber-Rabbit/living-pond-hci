@@ -1,0 +1,41 @@
+{
+  "name": "living-pond-hci",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Digital Jiangnan · The Living Pond — 3D HCI gesture interaction with Three.js GPU particle koi, water ripples, and local-only MediaPipe Hand Landmarker + One-Euro filter.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Amber Hu",
+  "homepage": "https://amber-hu-site.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Amber-Rabbit/living-pond-hci.git"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/*.test.ts\""
+  },
+  "keywords": [
+    "hci",
+    "gesture",
+    "three.js",
+    "mediapipe",
+    "one-euro-filter",
+    "koi",
+    "webgl",
+    "privacy-by-design"
+  ],
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "three": "^0.188.0"
+  }
+}

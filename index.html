@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Digital Jiangnan · The Living Pond — a 3D HCI gesture-interaction study with GPU particle koi. Camera is off by default and runs locally only." />
+    <meta name="theme-color" content="#061318" />
+    <title>Digital Jiangnan · The Living Pond</title>
+  </head>
+  <body>
+    <main id="stage" class="stage" aria-label="The Living Pond: two particle koi swimming in a Jiangnan canal"></main>
+    <div id="cursor" class="cursor" hidden></div>
+
+    <header class="hud hud-top">
+      <p class="eyebrow">Digital Jiangnan · 数字江南</p>
+      <h1>The Living Pond <span>· 活水池塘</span></h1>
+      <p class="lede">Two particle koi, curious but unhurried. <em>“Not every koi needs to become a dragon.”</em></p>
+    </header>
+
+    <section class="hud hud-controls" aria-label="Controls">
+      <div class="buttons">
+        <button id="gesture-toggle" type="button" aria-pressed="false">Gesture Mode (local, opt-in)</button>
+        <button id="still-toggle" type="button" aria-pressed="false">Still Water · off</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Gesture mode off · mouse, touch and keyboard active</p>
+      <p class="gesture-readout">Gesture: <strong id="gesture-name">—</strong></p>
+      <p id="fallback-note" class="status" hidden>WebGL unavailable — showing the Canvas 2D pond.</p>
+      <details>
+        <summary>How to interact · 交互说明</summary>
+        <ul>
+          <li><b>Mouse / touch:</b> move to guide the koi, tap or click for a ripple, drag for a ripple trail.</li>
+          <li><b>Keyboard:</b> arrows move the pointer · Space ripple · G gather · W wander · S still water · +/− zoom.</li>
+          <li><b>Gestures (opt-in):</b> open palm glides · fist gathers the koi · pinch zooms.</li>
+          <li>The camera stays off until you turn Gesture Mode on. Hand tracking runs locally; no video is uploaded.</li>
+        </ul>
+      </details>
+    </section>
+
+    <div id="preview" class="preview" hidden aria-hidden="true"></div>
+
+    <footer class="hud hud-foot">
+      <a href="https://amber-hu-site.vercel.app" rel="noopener">Amber Hu · personal website</a>
+      <span>MIT License</span>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
