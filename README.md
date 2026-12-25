@@ -1,24 +1,37 @@
-# Digital Jiangnan · The Living Pond
-### 数字江南 · 活水池塘 — 3D HCI Gesture Interaction
+# Moonlit Sand Gardens · 荷塘月色沙画园林
 
-A standalone browser study in embodied interaction: two luminous GPU-particle koi — a **Kohaku** (red-white) and an **Amber-Gold** — swim through a deep ink-jade Jiangnan canal. Guide them with a mouse, a finger, the keyboard, or (optionally) your hand in the air.
+A standalone, full-viewport theatrical web application: museum-grade champagne-gold and moonlit-ivory sand art, reconstructed as a 65,000-grain GPU field that morphs between four Jiangnan gardens. Brush the sand with a pointer or an open palm; close a fist (or hold / press Space) and the grains gather into a pair of silk-sand koi.
 
-> *“Not every koi needs to become a dragon.”*
-> *「不是每一条锦鲤，都要跃过龙门。」*
+This is **100% independent personal work** by Amber Hu. It is linked from the personal website’s [Playground · 游园](https://amber-hu-site.vercel.app/#playground) so the experience can run at a locked 60fps in full screen without weighing down the main site.
 
-**Live on the personal website:** [amber-hu-site.vercel.app](https://amber-hu-site.vercel.app) → *Playground · 游园*
+**Back to Amber Hu:** [amber-hu-site.vercel.app/#playground](https://amber-hu-site.vercel.app/#playground)
 
 ---
 
+## The five 月白金沙 masters
+
+All five approved high-contrast masters ship in `public/sand-gardens/` and load same-origin (no CORS):
+
+| Pill | Master | File |
+| --- | --- | --- |
+| 01 荷塘月色 | Moonlit Lotus Pond | `01-lotus-moonlight.jpg` |
+| 02 曲桥水榭 | Pavilion & Starry Bridge | `02-pavilion-stars.jpg` |
+| 03 月洞修竹 | Moon Gate & Bamboo | `03-moongate-bamboo.jpg` |
+| 04 轻舟远山 | Skiff & Distant Peaks | `04-skiff-peaks.jpg` |
+| Fist veil | Fist to Koi | `05-fist-koi.jpg` |
+
+Garden `01` is importance-sampled on mount for a fast first paint. Gardens `02`–`04` and the koi veil warm asynchronously across idle callbacks.
+
 ## Highlights
 
-- **9,600+ GPU particles** (4,800 per koi) rendered with `THREE.BufferGeometry` + custom GLSL `ShaderMaterial`, with organic sinusoidal body/tail undulation and soft additive glow.
-- **Curious-following physics**: gentle boids (separation + wander on a slow figure-eight) that approach a pointer politely, keep a distance, and circle it rather than rush.
-- **Interactive water**: expanding ripple rings computed in the water fragment shader, drifting amber starlight motes, and soft lotus petals.
-- **Local-only hand tracking**: MediaPipe Hand Landmarker (`@mediapipe/tasks-vision`) is **lazy-loaded only after opt-in**; inference runs entirely in the browser.
-- **One-Euro filter** (Casiez, Roussel & Vogel, CHI 2012) in 1-D and 3-D to remove landmark jitter without adding lag during fast motion.
-- **Hysteresis + debounce state machine** for three semantic gestures, so gestures don't flicker at the boundaries.
-- **Accessibility**: mouse, touch and keyboard are always first-class; `prefers-reduced-motion` and a **Still Water** toggle calm the animation; Canvas 2D fallback when WebGL is unavailable.
+- **Full-viewport obsidian stage** (`#04070A`, `100vw × 100vh`) with contain framing so no composition is clipped or stretched.
+- **65,000 GPU grains** (36,000 on mobile / low-DPR), importance-sampled from luminance and Sobel edges.
+- **Vertex-shader motion**: morph + swirl dispersion, water shimmer, firefly breath, silk-koi undulation, and palm repulsion — no 65k per-frame CPU loops.
+- **Smooth garden morphs** via `aPosFrom` / `aColFrom` → `aPosTo` / `aColTo` and a `uMorph` uniform (`0 → 1`).
+- **Local-only hand tracking**: MediaPipe Hand Landmarker is lazy-loaded only after opt-in. Camera is **OFF by default**.
+- **One-Euro filter** + hysteresis gesture state machine, plus a cooldown swipe detector for left/right garden changes.
+- **Still Water · 静水**, `prefers-reduced-motion`, keyboard / pointer parity, and a Canvas 2D framed-master fallback.
+- `requestAnimationFrame` pauses while `document.hidden`; device pixel ratio is capped at `Math.min(window.devicePixelRatio, 1.75)`.
 
 ## Quick start
 
@@ -35,84 +48,45 @@ npm run dev        # http://localhost:5173
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Preview the production build |
 | `npm run typecheck` | TypeScript strict check |
-| `npm test` | Run unit tests (One-Euro filter, gesture features, state machine) |
+| `npm test` | Run unit tests (One-Euro filter, gesture FSM, swipe, sampling helpers) |
 
 Requires Node.js 22.6+ (tests run TypeScript directly with Node's type stripping).
 
-## HCI architecture
+## Interaction · 交互
 
-```mermaid
-flowchart LR
-  subgraph Inputs["Input sources (mouse / touch / keyboard always on)"]
-    M["Mouse / Touch<br/>pointer events"]
-    K["Keyboard<br/>arrows · Space · G · W · S · +/−"]
-    C["Camera<br/>OFF by default"]
-  end
-
-  C -- "opt-in click" --> MP["MediaPipe Hand Landmarker<br/>(lazy-loaded, WASM, local)"]
-  MP --> F["Feature extraction<br/>palm centroid · pinch distance · openness"]
-  F --> OE["One-Euro filters<br/>1-D scalars + 3-D palm"]
-  OE --> SM["Hysteresis + debounce<br/>state machine"]
-  SM --> G["PALM_GLIDE · FIST_GATHER · PINCH_ZOOM"]
-
-  M --> P["Unified pond input<br/>x, y, mode, zoom"]
-  K --> P
-  G --> P
-  P --> S["Living Pond scene<br/>koi boids · ripples · camera zoom"]
-  S --> R["WebGL (Three.js)<br/>or Canvas 2D fallback"]
-```
-
-```
- camera frame ─► 21 landmarks ─► features ─► One-Euro ─► hysteresis FSM ─► gesture
-      (local)                    palm / pinch / open                      │
- mouse / touch / keyboard ───────────────────────────────────────────────┴─► pond
-```
-
-## Gesture mapping · 手势映射
-
-| Gesture | Hand pose | Pond response | Mouse / touch equivalent | Keyboard |
-| --- | --- | --- | --- | --- |
-| `PALM_GLIDE` · 掌游 | Open palm moving | Koi curiously follow the palm; soft ripples trail it | Move pointer | Arrow keys |
-| `FIST_GATHER` · 握聚 | Closed fist | Both koi gather toward the palm and draw in slightly | — | `G` |
-| `PINCH_ZOOM` · 捏合缩放 | Thumb + index pinch, open/close | Camera zooms with pinch distance | — | `+` / `−` |
-| Ripple · 涟漪 | (gesture change) | Expanding ripple at the palm | Click / tap / drag | `Space` |
-| Wander · 漫游 | No hand | Koi return to slow figure-eight wandering | Pointer leaves | `W` / `Esc` |
-| Still Water · 静水 | — | Calms undulation, motes and ripples | Button | `S` |
-
-Only three gestures are used on purpose: continuous, low-effort poses that avoid fatigue ("gorilla arm") and map directly to pond behaviour.
+| Intent | Hand | Pointer / keyboard |
+| --- | --- | --- |
+| Change garden · 左右挥手换景 | Open-palm swipe left / right | Garden pills · ← → · keys `1`–`4` |
+| Brush sand · 掌心拂沙 | Open palm | Move pointer |
+| Fist to koi · 握拳聚鲤 | Closed fist | Hold pointer · hold `Space` |
+| Depth · 景深微调 | Pinch | Scroll · `+` / `−` |
+| Still Water · 静水 | — | Button · `S` |
 
 ## Privacy-by-Design · 隐私设计
 
-- **Camera is OFF by default.** It is requested only when the visitor clicks **Gesture Mode (local, opt-in)**.
-- **100% local inference.** Hand landmarks are computed in the browser with WebAssembly/GPU. No video frame, landmark, or derived signal is uploaded or stored.
-- When gesture mode starts, the browser downloads the public MediaPipe hand model file and the WASM runtime; this is a download only, nothing is sent back.
-- **Full cleanup.** Turning gesture mode off, hiding the tab, or leaving the page stops every `MediaStreamTrack`, detaches the video element and releases the landmarker, so the camera indicator turns off.
-- If permission is declined or no camera exists, the pond keeps working with mouse, touch and keyboard.
-
-## Accessibility & fallbacks
-
-- Every interaction is possible without a camera; gestures are an optional layer.
-- Keyboard controls are listed in the in-page *How to interact* panel.
-- `prefers-reduced-motion: reduce` enables Still Water automatically; the toggle can change it at any time.
-- Buttons expose `aria-pressed`; status changes are announced via an `aria-live` region.
-- If WebGL cannot be created, a lightweight **Canvas 2D** pond renders the two koi and ripples instead.
+- **Camera is OFF by default.** It is requested only after **Enable Hand Gesture · 开启手势交互**.
+- **100% local inference.** Hand landmarks are computed in the browser. No video frame, landmark, or derived signal is uploaded or stored. **本地推理，绝不上传画面.**
+- Turning gesture mode off, hiding the tab, or leaving the page stops every `MediaStreamTrack` and releases the landmarker.
+- If permission is declined, the gardens keep working with mouse, touch and keyboard.
 
 ## Project structure
 
 ```
 living-pond-hci/
 ├── index.html
+├── public/sand-gardens/         # five same-origin 月白金沙 masters
 ├── src/
-│   ├── main.ts                  # UI wiring, input routing, lifecycle cleanup
+│   ├── main.ts                  # HUD wiring, swipe, koi hold, lifecycle
 │   ├── style.css
-│   ├── filters/oneEuroFilter.ts # One-Euro filter (1-D and 3-D)
-│   ├── hci/gestureController.ts # Lazy MediaPipe controller, features, hysteresis FSM
-│   └── pond/livingPondScene.ts  # Three.js scene, GLSL shaders, Canvas 2D fallback
+│   ├── filters/oneEuroFilter.ts
+│   ├── hci/gestureController.ts
+│   ├── hci/swipeDetector.ts
+│   └── sand/
+│       ├── importanceSample.ts  # luminance + edge sampling
+│       ├── sandShaders.ts       # GPU morph / brush / koi
+│       └── sandGardenScene.ts
 ├── tests/
-│   ├── oneEuroFilter.test.ts
-│   └── gestureStateMachine.test.ts
-├── vite.config.ts               # copies MediaPipe WASM to public/mediapipe (same-origin)
-└── LICENSE
+└── vite.config.ts
 ```
 
 ## Data & references
@@ -120,8 +94,9 @@ living-pond-hci/
 - Rendering: [Three.js](https://threejs.org/) (MIT).
 - Hand tracking: [MediaPipe Tasks Vision — Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) (Apache-2.0).
 - Filter: G. Casiez, N. Roussel, D. Vogel. *1€ Filter: A Simple Speed-based Low-pass Filter for Noisy Input in Interactive Systems.* CHI 2012.
+- Sand-art masters: original 月白金沙 compositions by Amber Hu, bundled locally for same-origin loading.
 
-This is an independent personal creative-coding and HCI study. It uses no personal or private data.
+This is an independent personal creative-coding and HCI study. It uses no personal or private data and transmits no camera frames.
 
 ## License
 

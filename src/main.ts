@@ -1,32 +1,48 @@
 import "./style.css";
-import { LivingPondScene } from "./pond/livingPondScene";
+import { SandGardenScene } from "./sand/sandGardenScene";
 import { GestureController, type GestureState, type GestureStatus } from "./hci/gestureController";
+import { SwipeDetector } from "./hci/swipeDetector";
 
 const stage = document.getElementById("stage")!;
 const statusEl = document.getElementById("status")!;
 const gestureBtn = document.getElementById("gesture-toggle") as HTMLButtonElement;
 const stillBtn = document.getElementById("still-toggle") as HTMLButtonElement;
-const gestureLabel = document.getElementById("gesture-name")!;
 const previewBox = document.getElementById("preview")!;
 const cursor = document.getElementById("cursor")!;
 const fallbackNote = document.getElementById("fallback-note")!;
+const pills = Array.from(document.querySelectorAll<HTMLButtonElement>(".pill"));
 
 const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-const pond = new LivingPondScene(stage, {
+const garden = new SandGardenScene(stage, {
   reducedMotion: motionQuery.matches,
   onFallback: () => {
     fallbackNote.hidden = false;
   },
+  onGarden: (index) => syncPills(index),
 });
-motionQuery.addEventListener("change", (e) => pond.setReducedMotion(e.matches));
+motionQuery.addEventListener("change", (e) => garden.setReducedMotion(e.matches));
 
-// Still Water: on by default when the OS asks for reduced motion.
+function syncPills(index: number) {
+  for (const pill of pills) {
+    const on = Number(pill.dataset.garden) === index;
+    pill.setAttribute("aria-pressed", String(on));
+  }
+}
+
+for (const pill of pills) {
+  pill.addEventListener("click", () => {
+    const index = Number(pill.dataset.garden);
+    const dir = index >= garden.gardenIndex ? 1 : -1;
+    garden.setGarden(index, dir);
+    syncPills(index);
+  });
+}
+
 let still = motionQuery.matches;
 function applyStill() {
-  pond.setStillWater(still);
+  garden.setStillWater(still);
   stillBtn.setAttribute("aria-pressed", String(still));
-  stillBtn.textContent = still ? "Still Water · on" : "Still Water · off";
 }
 applyStill();
 stillBtn.addEventListener("click", () => {
@@ -34,21 +50,33 @@ stillBtn.addEventListener("click", () => {
   applyStill();
 });
 
-// Keyboard: first-class controls.
 window.addEventListener("keydown", (e) => {
   const tag = (e.target as HTMLElement)?.tagName;
   if (tag === "BUTTON" && (e.key === " " || e.key === "Enter")) return;
-  if (pond.handleKey(e.key)) e.preventDefault();
+  if (e.key.toLowerCase() === "s") {
+    still = !still;
+    applyStill();
+    e.preventDefault();
+    return;
+  }
+  if (garden.handleKey(e.key, true)) e.preventDefault();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
+    syncPills(garden.gardenIndex);
+  }
+});
+window.addEventListener("keyup", (e) => {
+  if (garden.handleKey(e.key, false)) e.preventDefault();
 });
 
-// ------------------------------------------------------------- gestures
-let lastRippleGesture = "";
+const swipe = new SwipeDetector(1.12, 1100);
+let spaceHeld = false;
+
 const gestures = new GestureController({
   onStatus: (s: GestureStatus, detail?: string) => {
     const labels: Record<GestureStatus, string> = {
-      off: "Gesture mode off · mouse, touch and keyboard active",
-      loading: "Loading local hand model…",
-      on: "Gesture mode on · running locally in your browser",
+      off: "Camera off · mouse, touch and keyboard active",
+      loading: "Loading local hand model… · 正在本地开启手势",
+      on: "Gesture on · 本地推理，绝不上传画面",
       denied: "Camera permission declined · mouse, touch and keyboard still work",
       error: "Could not start gesture mode · mouse, touch and keyboard still work",
       unsupported: "Camera not supported here · mouse, touch and keyboard still work",
@@ -57,57 +85,54 @@ const gestures = new GestureController({
     if (detail && (s === "error" || s === "denied")) console.info("[gesture]", detail);
     const on = s === "on";
     gestureBtn.setAttribute("aria-pressed", String(on));
-    gestureBtn.textContent = on ? "Turn off Gesture Mode" : "Gesture Mode (local, opt-in)";
+    gestureBtn.textContent = on ? "Turn off Hand Gesture · 关闭手势" : "Enable Hand Gesture · 开启手势交互";
     gestureBtn.disabled = s === "loading";
     previewBox.hidden = !on;
     if (on && gestures.preview && !previewBox.contains(gestures.preview)) previewBox.appendChild(gestures.preview);
     if (!on) {
       cursor.hidden = true;
-      gestureLabel.textContent = "—";
-      pond.input.zoom = 0.5;
-      if (pond.input.mode === "gather") pond.input.mode = "follow";
+      garden.input.zoom = 1;
+      if (!spaceHeld) garden.input.gathering = false;
+      swipe.reset();
     }
   },
   onState: (g: GestureState) => {
     if (!gestures.enabled) return;
     if (!g.present) {
-      gestureLabel.textContent = "no hand";
       cursor.hidden = true;
-      if (pond.input.mode === "gather") pond.input.mode = "follow";
+      garden.input.active = false;
+      if (!spaceHeld) garden.input.gathering = false;
+      swipe.reset();
       return;
     }
-    const nx = g.palm.x * 2 - 1;
-    const ny = -(g.palm.y * 2 - 1);
-    pond.input.x = nx;
-    pond.input.y = ny;
-    pond.input.active = true;
+    garden.input.x = g.palm.x;
+    garden.input.y = g.palm.y;
+    garden.input.active = g.gesture === "PALM_GLIDE" || g.gesture === "PINCH_ZOOM";
     cursor.hidden = false;
     cursor.style.left = `${g.palm.x * 100}%`;
     cursor.style.top = `${g.palm.y * 100}%`;
     cursor.dataset.gesture = g.gesture;
 
-    switch (g.gesture) {
-      case "PALM_GLIDE":
-        pond.input.mode = "follow";
-        gestureLabel.textContent = "Palm glide · 掌游";
-        break;
-      case "FIST_GATHER":
-        pond.input.mode = "gather";
-        gestureLabel.textContent = "Fist gather · 握聚";
-        break;
-      case "PINCH_ZOOM":
-        pond.input.mode = "follow";
-        pond.input.zoom = g.zoom;
-        gestureLabel.textContent = "Pinch zoom · 捏合缩放";
-        break;
-      default:
-        gestureLabel.textContent = "…";
+    const fist = g.gesture === "FIST_GATHER" || spaceHeld;
+    garden.input.gathering = fist;
+
+    if (g.gesture === "PINCH_ZOOM") {
+      garden.input.zoom = 0.78 + g.zoom * 0.6;
     }
-    if (g.gesture !== lastRippleGesture && g.gesture !== "NONE") {
-      pond.rippleAtNdc(nx, ny, 0.8);
-      lastRippleGesture = g.gesture;
+
+    const dir = swipe.update(g.palm.x, performance.now(), g.gesture === "PALM_GLIDE");
+    if (dir !== 0) {
+      garden.stepGarden(dir);
+      syncPills(garden.gardenIndex);
     }
   },
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space") spaceHeld = true;
+});
+window.addEventListener("keyup", (e) => {
+  if (e.code === "Space") spaceHeld = false;
 });
 
 gestureBtn.addEventListener("click", async () => {
@@ -115,11 +140,30 @@ gestureBtn.addEventListener("click", async () => {
   else await gestures.enable();
 });
 
-// Release camera + GPU resources when leaving the page.
 window.addEventListener("pagehide", () => {
   gestures.dispose();
-  pond.dispose();
+  garden.dispose();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && gestures.enabled) gestures.disable();
 });
+
+declare global {
+  interface Window {
+    __sandGardens?: {
+      garden: SandGardenScene;
+      showKoi: () => void;
+      hideKoi: () => void;
+    };
+  }
+}
+
+window.__sandGardens = {
+  garden,
+  showKoi: () => {
+    garden.input.gathering = true;
+  },
+  hideKoi: () => {
+    garden.input.gathering = false;
+  },
+};
