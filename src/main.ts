@@ -2,17 +2,22 @@ import "./style.css";
 import { SandGardenScene } from "./sand/sandGardenScene";
 import { GestureController, type GestureState, type GestureStatus } from "./hci/gestureController";
 import { SwipeDetector } from "./hci/swipeDetector";
+import { isPreviewXray } from "./hci/handXray";
+import { HandXrayPreview } from "./hci/handXrayPreview";
 
 const stage = document.getElementById("stage")!;
 const statusEl = document.getElementById("status")!;
 const gestureBtn = document.getElementById("gesture-toggle") as HTMLButtonElement;
 const stillBtn = document.getElementById("still-toggle") as HTMLButtonElement;
-const previewBox = document.getElementById("preview")!;
+const xrayHost = document.getElementById("xray-pip")!;
+const videoHost = document.getElementById("gesture-video-host")!;
 const cursor = document.getElementById("cursor")!;
 const fallbackNote = document.getElementById("fallback-note")!;
 const pills = Array.from(document.querySelectorAll<HTMLButtonElement>(".pill"));
 
 const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+const previewXray = isPreviewXray();
+const xray = new HandXrayPreview(xrayHost);
 
 const garden = new SandGardenScene(stage, {
   reducedMotion: motionQuery.matches,
@@ -71,6 +76,11 @@ window.addEventListener("keyup", (e) => {
 const swipe = new SwipeDetector(1.12, 1100);
 let spaceHeld = false;
 
+function attachHiddenVideo() {
+  const video = gestures.preview;
+  if (video && !videoHost.contains(video)) videoHost.appendChild(video);
+}
+
 const gestures = new GestureController({
   onStatus: (s: GestureStatus, detail?: string) => {
     const labels: Record<GestureStatus, string> = {
@@ -87,9 +97,13 @@ const gestures = new GestureController({
     gestureBtn.setAttribute("aria-pressed", String(on));
     gestureBtn.textContent = on ? "Turn off Hand Gesture · 关闭手势" : "Enable Hand Gesture · 开启手势交互";
     gestureBtn.disabled = s === "loading";
-    previewBox.hidden = !on;
-    if (on && gestures.preview && !previewBox.contains(gestures.preview)) previewBox.appendChild(gestures.preview);
-    if (!on) {
+    if (on) {
+      attachHiddenVideo();
+      xray.activate();
+      xray.update({ present: false, gesture: "NONE", landmarks: null, mirrored: true });
+    } else if (!previewXray) {
+      xray.deactivate();
+      videoHost.replaceChildren();
       cursor.hidden = true;
       garden.input.zoom = 1;
       if (!spaceHeld) garden.input.gathering = false;
@@ -103,6 +117,7 @@ const gestures = new GestureController({
       garden.input.active = false;
       if (!spaceHeld) garden.input.gathering = false;
       swipe.reset();
+      xray.update({ present: false, gesture: "NONE", landmarks: null, mirrored: true });
       return;
     }
     garden.input.x = g.palm.x;
@@ -125,6 +140,13 @@ const gestures = new GestureController({
       garden.stepGarden(dir);
       syncPills(garden.gardenIndex);
     }
+    xray.update({
+      present: true,
+      gesture: g.gesture,
+      landmarks: g.landmarks,
+      mirrored: true,
+      swipe: dir,
+    });
   },
 });
 
@@ -143,10 +165,13 @@ gestureBtn.addEventListener("click", async () => {
 window.addEventListener("pagehide", () => {
   gestures.dispose();
   garden.dispose();
+  xray.dispose();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && gestures.enabled) gestures.disable();
 });
+
+if (previewXray) xray.showSample();
 
 declare global {
   interface Window {
@@ -154,6 +179,7 @@ declare global {
       garden: SandGardenScene;
       showKoi: () => void;
       hideKoi: () => void;
+      xray: HandXrayPreview;
     };
   }
 }
@@ -166,4 +192,5 @@ window.__sandGardens = {
   hideKoi: () => {
     garden.input.gathering = false;
   },
+  xray,
 };
