@@ -29,6 +29,7 @@ Garden `01` is importance-sampled on mount for a fast first paint. Gardens `02`�
 - **Vertex-shader motion**: morph + swirl dispersion, water shimmer, firefly breath, silk-koi undulation, and palm repulsion — no 65k per-frame CPU loops.
 - **Smooth garden morphs** via `aPosFrom` / `aColFrom` → `aPosTo` / `aColTo` and a `uMorph` uniform (`0 → 1`).
 - **Local-only hand tracking**: MediaPipe Hand Landmarker is lazy-loaded only after opt-in. Camera is **OFF by default**.
+- **Hand X-ray PIP**: when gesture mode is on, a compact obsidian card draws only the mirrored 21-point skeleton — never the raw webcam frame.
 - **One-Euro filter** + hysteresis gesture state machine, plus a cooldown swipe detector for left/right garden changes.
 - **Still Water · 静水**, `prefers-reduced-motion`, keyboard / pointer parity, and a Canvas 2D framed-master fallback.
 - `requestAnimationFrame` pauses while `document.hidden`; device pixel ratio is capped at `Math.min(window.devicePixelRatio, 1.75)`.
@@ -48,7 +49,7 @@ npm run dev        # http://localhost:5173
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Preview the production build |
 | `npm run typecheck` | TypeScript strict check |
-| `npm test` | Run unit tests (One-Euro filter, gesture FSM, swipe, sampling helpers) |
+| `npm test` | Run unit tests (One-Euro filter, gesture FSM, swipe, sampling, X-ray projection) |
 
 Requires Node.js 22.6+ (tests run TypeScript directly with Node's type stripping).
 
@@ -66,6 +67,7 @@ Requires Node.js 22.6+ (tests run TypeScript directly with Node's type stripping
 
 - **Camera is OFF by default.** It is requested only after **Enable Hand Gesture · 开启手势交互**.
 - **100% local inference.** Hand landmarks are computed in the browser. No video frame, landmark, or derived signal is uploaded or stored. **本地推理，绝不上传画面.**
+- **No raw camera preview.** Gesture mode shows a Hand X-ray skeleton PIP only. The hidden tracking `<video>` stays off-screen.
 - Turning gesture mode off, hiding the tab, or leaving the page stops every `MediaStreamTrack` and releases the landmarker.
 - If permission is declined, the gardens keep working with mouse, touch and keyboard.
 
@@ -81,6 +83,8 @@ living-pond-hci/
 │   ├── filters/oneEuroFilter.ts
 │   ├── hci/gestureController.ts
 │   ├── hci/swipeDetector.ts
+│   ├── hci/handXray.ts
+│   ├── hci/handXrayPreview.ts
 │   └── sand/
 │       ├── importanceSample.ts  # luminance + edge sampling
 │       ├── sandShaders.ts       # GPU morph / brush / koi
