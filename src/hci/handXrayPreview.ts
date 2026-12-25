@@ -195,7 +195,7 @@ export class HandXrayPreview {
     ctx.shadowBlur = fist ? 10 + 8 * pulse : 7;
     ctx.strokeStyle = fist ? XRAY_AMBER : XRAY_BONE;
     ctx.globalAlpha = fist ? 0.78 + 0.22 * pulse : 0.92;
-    ctx.lineWidth = 1.7;
+    ctx.lineWidth = 2.05;
     ctx.beginPath();
     for (const [a, b] of HAND_CONNECTIONS) {
       ctx.moveTo(pts[a].x, pts[a].y);
