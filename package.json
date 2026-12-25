@@ -1,8 +1,8 @@
 {
-  "name": "living-pond-hci",
-  "version": "1.0.0",
+  "name": "moonlit-sand-gardens",
+  "version": "2.0.0",
   "private": false,
-  "description": "Digital Jiangnan · The Living Pond — 3D HCI gesture interaction with Three.js GPU particle koi, water ripples, and local-only MediaPipe Hand Landmarker + One-Euro filter.",
+  "description": "Moonlit Sand Gardens · 荷塘月色沙画园林 — standalone full-viewport GPU sand-art HCI with local-only MediaPipe hand gestures.",
   "type": "module",
   "license": "MIT",
   "author": "Amber Hu",
@@ -24,9 +24,10 @@
     "three.js",
     "mediapipe",
     "one-euro-filter",
-    "koi",
+    "sand-art",
     "webgl",
-    "privacy-by-design"
+    "privacy-by-design",
+    "jiangnan"
   ],
   "devDependencies": {
     "@types/node": "^26.6.12",

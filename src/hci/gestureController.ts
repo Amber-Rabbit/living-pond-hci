@@ -143,9 +143,9 @@ export class GestureController {
   private lastVideoTime = -1;
   status: GestureStatus = "off";
 
-  private palmFilter = new OneEuroFilter3D({ minCutoff: 1.2, beta: 0.02 });
-  private pinchFilter = new OneEuroFilter({ minCutoff: 1.5, beta: 0.05 });
-  private openFilter = new OneEuroFilter({ minCutoff: 1.5, beta: 0.05 });
+  private palmFilter = new OneEuroFilter3D({ minCutoff: 1.05, beta: 0.045 });
+  private pinchFilter = new OneEuroFilter({ minCutoff: 1.35, beta: 0.06 });
+  private openFilter = new OneEuroFilter({ minCutoff: 1.25, beta: 0.045 });
   private fsm: GestureStateMachine;
 
   state: GestureState = {
